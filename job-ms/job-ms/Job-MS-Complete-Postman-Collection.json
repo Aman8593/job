@@ -1,0 +1,549 @@
+{
+	"info": {
+		"_postman_id": "job-ms-complete-collection-002",
+		"name": "Job Microservice - Complete with JWT & Kafka",
+		"description": "Complete API collection with JWT authentication and Kafka event testing",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8082",
+			"type": "string"
+		},
+		{
+			"key": "jwt_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "company_id",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "job_id",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "user_service_url",
+			"value": "http://localhost:5454",
+			"type": "string"
+		},
+		{
+			"key": "company_service_url",
+			"value": "http://localhost:8081",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "1. Health & Status",
+			"item": [
+				{
+					"name": "Health Check - Job Service",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/auth/public/health",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "public", "health"]
+						}
+					}
+				},
+				{
+					"name": "Actuator Health",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/actuator/health",
+							"host": ["{{base_url}}"],
+							"path": ["actuator", "health"]
+						}
+					}
+				},
+				{
+					"name": "Eureka Status",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8761",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8761"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Authentication (JWT)",
+			"item": [
+				{
+					"name": "Register User (via User Service)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201 || pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    if (jsonData.token) {",
+									"        pm.environment.set(\"jwt_token\", jsonData.token);",
+									"        console.log(\"JWT Token saved:\", jsonData.token);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": \"user123\",\n  \"email\": \"john.doe@example.com\",\n  \"password\": \"password123\",\n  \"fullName\": \"John Doe\",\n  \"role\": \"EMPLOYER\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/register",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "register"]
+						}
+					}
+				},
+				{
+					"name": "Login User (Get JWT Token)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    if (jsonData.token) {",
+									"        pm.environment.set(\"jwt_token\", jsonData.token);",
+									"        console.log(\"JWT Token saved:\", jsonData.token);",
+									"        pm.test(\"Token received\", function () {",
+									"            pm.expect(jsonData.token).to.be.a('string');",
+									"        });",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"john.doe@example.com\",\n  \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/login",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "login"]
+						}
+					}
+				},
+				{
+					"name": "Validate JWT Token",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/auth/validate",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "validate"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "3. Job Operations (Protected)",
+			"item": [
+				{
+					"name": "Get All Jobs",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/jobs/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "jobs", ""]
+						}
+					}
+				},
+				{
+					"name": "Get Job by ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/jobs/{{job_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["api", "jobs", "{{job_id}}"]
+						}
+					}
+				},
+				{
+					"name": "Search Jobs by Keyword",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/jobs/search?keyword=java",
+							"host": ["{{base_url}}"],
+							"path": ["api", "jobs", "search"],
+							"query": [
+								{
+									"key": "keyword",
+									"value": "java"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Get Jobs by Company",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/jobs/companies/{{company_id}}?isFullTime=true&isPartTime=false&isInternship=false",
+							"host": ["{{base_url}}"],
+							"path": ["api", "jobs", "companies", "{{company_id}}"],
+							"query": [
+								{
+									"key": "isFullTime",
+									"value": "true"
+								},
+								{
+									"key": "isPartTime",
+									"value": "false"
+								},
+								{
+									"key": "isInternship",
+									"value": "false"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "4. Admin Operations (Employer)",
+			"item": [
+				{
+					"name": "Create Job (Triggers Kafka Event)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200 || pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    if (jsonData.id) {",
+									"        pm.environment.set(\"job_id\", jsonData.id);",
+									"        console.log(\"Job ID saved:\", jsonData.id);",
+									"        pm.test(\"Job created successfully\", function () {",
+									"            pm.expect(jsonData.id).to.be.a('number');",
+									"        });",
+									"    }",
+									"    console.log(\"Kafka Event: JOB_CREATED should be published\");",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Senior Java Developer\",\n  \"description\": \"We are looking for an experienced Java developer with 5+ years of experience in Spring Boot, Microservices, REST APIs, MySQL, Kafka, and Docker. Strong knowledge of cloud technologies (AWS/Azure) is a plus.\",\n  \"minSalary\": \"15 LPA\",\n  \"maxSalary\": \"25 LPA\",\n  \"location\": \"Bangalore\",\n  \"experience\": 5,\n  \"workMode\": \"HYBRID\",\n  \"jobType\": \"FULL_TIME\",\n  \"status\": \"ACTIVE\",\n  \"keySkills\": \"Java, Spring Boot, Microservices, MySQL, Kafka, Docker\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/admin/jobs?companyId={{company_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["api", "admin", "jobs"],
+							"query": [
+								{
+									"key": "companyId",
+									"value": "{{company_id}}"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Update Job (Triggers Kafka Event)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"console.log(\"Kafka Event: JOB_UPDATED should be published\");"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Senior Java Developer (Updated)\",\n  \"description\": \"Updated job description with more details about the role, responsibilities, and team structure.\",\n  \"minSalary\": \"18 LPA\",\n  \"maxSalary\": \"28 LPA\",\n  \"location\": \"Bangalore/Remote\",\n  \"experience\": 5,\n  \"workMode\": \"REMOTE\",\n  \"jobType\": \"FULL_TIME\",\n  \"status\": \"ACTIVE\",\n  \"keySkills\": \"Java, Spring Boot, Microservices, MySQL, Kafka, Docker, Kubernetes\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/admin/jobs/{{job_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["api", "admin", "jobs", "{{job_id}}"]
+						}
+					}
+				},
+				{
+					"name": "Update Job Status (Triggers Kafka Event)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"console.log(\"Kafka Event: JOB_STATUS_CHANGED should be published\");"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/admin/jobs/{{job_id}}/status?status=CLOSED",
+							"host": ["{{base_url}}"],
+							"path": ["api", "admin", "jobs", "{{job_id}}", "status"],
+							"query": [
+								{
+									"key": "status",
+									"value": "CLOSED",
+									"description": "Options: ACTIVE, CLOSED, DRAFT"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Delete Job (Triggers Kafka Event)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"console.log(\"Kafka Event: JOB_DELETED should be published\");"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/admin/jobs/{{job_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["api", "admin", "jobs", "{{job_id}}"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "5. Company Service Integration",
+			"item": [
+				{
+					"name": "Get Company by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{company_service_url}}/api/companies/{{company_id}}",
+							"host": ["{{company_service_url}}"],
+							"path": ["api", "companies", "{{company_id}}"]
+						},
+						"description": "Test Company Service connectivity"
+					}
+				},
+				{
+					"name": "Get All Companies",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{company_service_url}}/api/companies",
+							"host": ["{{company_service_url}}"],
+							"path": ["api", "companies"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "6. Test Scenarios",
+			"item": [
+				{
+					"name": "Complete Flow Test",
+					"item": [
+						{
+							"name": "Step 1: Login",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"email\": \"employer@example.com\",\n  \"password\": \"password123\"\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/auth/login",
+									"host": ["{{base_url}}"],
+									"path": ["api", "auth", "login"]
+								}
+							}
+						},
+						{
+							"name": "Step 2: Create Job",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{jwt_token}}"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"title\": \"Full Stack Developer\",\n  \"description\": \"React + Node.js developer needed\",\n  \"minSalary\": \"12 LPA\",\n  \"maxSalary\": \"20 LPA\",\n  \"location\": \"Mumbai\",\n  \"experience\": 3,\n  \"workMode\": \"HYBRID\",\n  \"jobType\": \"FULL_TIME\",\n  \"status\": \"ACTIVE\"\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/admin/jobs?companyId={{company_id}}",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "jobs"],
+									"query": [
+										{
+											"key": "companyId",
+											"value": "{{company_id}}"
+										}
+									]
+								}
+							}
+						},
+						{
+							"name": "Step 3: Search Jobs",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{jwt_token}}"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/jobs/search?keyword=developer",
+									"host": ["{{base_url}}"],
+									"path": ["api", "jobs", "search"],
+									"query": [
+										{
+											"key": "keyword",
+											"value": "developer"
+										}
+									]
+								}
+							}
+						}
+					]
+				}
+			]
+		}
+	]
+}

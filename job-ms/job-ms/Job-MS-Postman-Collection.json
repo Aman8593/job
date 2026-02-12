@@ -1,0 +1,447 @@
+{
+	"info": {
+		"_postman_id": "job-ms-collection-001",
+		"name": "Job Microservice API",
+		"description": "Complete API collection for Job Microservice testing",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8082",
+			"type": "string"
+		},
+		{
+			"key": "jwt_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "company_id",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "job_id",
+			"value": "1",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Health & Status",
+			"item": [
+				{
+					"name": "Health Check",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/auth/public/health",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "public", "health"]
+						},
+						"description": "Check if the service is running"
+					}
+				},
+				{
+					"name": "Actuator Health",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/actuator/health",
+							"host": ["{{base_url}}"],
+							"path": ["actuator", "health"]
+						},
+						"description": "Spring Boot Actuator health endpoint"
+					}
+				}
+			]
+		},
+		{
+			"name": "Authentication",
+			"item": [
+				{
+					"name": "Register User",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"jwt_token\", jsonData.token);",
+									"    console.log(\"JWT Token saved:\", jsonData.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"userId\": \"user123\",\n  \"email\": \"john.doe@example.com\",\n  \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/register",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "register"]
+						},
+						"description": "Register a new user (requires User Service)"
+					}
+				},
+				{
+					"name": "Login User",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"jwt_token\", jsonData.token);",
+									"    console.log(\"JWT Token saved:\", jsonData.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"john.doe@example.com\",\n  \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/login",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "login"]
+						},
+						"description": "Login and get JWT token"
+					}
+				},
+				{
+					"name": "Validate Token",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/auth/validate",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "validate"]
+						},
+						"description": "Validate JWT token"
+					}
+				}
+			]
+		},
+		{
+			"name": "Jobs - Read Operations",
+			"item": [
+				{
+					"name": "Get All Jobs",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/jobs/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "jobs", ""]
+						},
+						"description": "Retrieve all jobs"
+					}
+				},
+				{
+					"name": "Get Job by ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/jobs/{{job_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["api", "jobs", "{{job_id}}"]
+						},
+						"description": "Get specific job by ID"
+					}
+				},
+				{
+					"name": "Search Jobs by Keyword",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/jobs/search?keyword=java",
+							"host": ["{{base_url}}"],
+							"path": ["api", "jobs", "search"],
+							"query": [
+								{
+									"key": "keyword",
+									"value": "java"
+								}
+							]
+						},
+						"description": "Search jobs by keyword"
+					}
+				},
+				{
+					"name": "Get Jobs by Company",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/jobs/companies/{{company_id}}?isFullTime=true&isPartTime=false&isInternship=false",
+							"host": ["{{base_url}}"],
+							"path": ["api", "jobs", "companies", "{{company_id}}"],
+							"query": [
+								{
+									"key": "isFullTime",
+									"value": "true"
+								},
+								{
+									"key": "isPartTime",
+									"value": "false"
+								},
+								{
+									"key": "isInternship",
+									"value": "false"
+								}
+							]
+						},
+						"description": "Get jobs filtered by company and job type"
+					}
+				}
+			]
+		},
+		{
+			"name": "Admin - Job Management",
+			"item": [
+				{
+					"name": "Create Job",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200 || pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    if (jsonData.id) {",
+									"        pm.environment.set(\"job_id\", jsonData.id);",
+									"        console.log(\"Job ID saved:\", jsonData.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Senior Java Developer\",\n  \"description\": \"We are looking for an experienced Java developer with 5+ years of experience in Spring Boot, Microservices, and REST APIs. Strong knowledge of MySQL, Kafka, and cloud technologies is required.\",\n  \"minSalary\": \"15 LPA\",\n  \"maxSalary\": \"25 LPA\",\n  \"location\": \"Bangalore\",\n  \"experience\": 5,\n  \"workMode\": \"HYBRID\",\n  \"jobType\": \"FULL_TIME\",\n  \"status\": \"ACTIVE\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/admin/jobs?companyId={{company_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["api", "admin", "jobs"],
+							"query": [
+								{
+									"key": "companyId",
+									"value": "{{company_id}}"
+								}
+							]
+						},
+						"description": "Create a new job posting"
+					}
+				},
+				{
+					"name": "Update Job",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Senior Java Developer (Updated)\",\n  \"description\": \"Updated job description with more details about the role and responsibilities.\",\n  \"minSalary\": \"18 LPA\",\n  \"maxSalary\": \"28 LPA\",\n  \"location\": \"Bangalore/Remote\",\n  \"experience\": 5,\n  \"workMode\": \"REMOTE\",\n  \"jobType\": \"FULL_TIME\",\n  \"status\": \"ACTIVE\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/admin/jobs/{{job_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["api", "admin", "jobs", "{{job_id}}"]
+						},
+						"description": "Update an existing job"
+					}
+				},
+				{
+					"name": "Update Job Status",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/admin/jobs/{{job_id}}/status?status=CLOSED",
+							"host": ["{{base_url}}"],
+							"path": ["api", "admin", "jobs", "{{job_id}}", "status"],
+							"query": [
+								{
+									"key": "status",
+									"value": "CLOSED",
+									"description": "Options: ACTIVE, CLOSED, DRAFT"
+								}
+							]
+						},
+						"description": "Update job status (ACTIVE, CLOSED, DRAFT)"
+					}
+				},
+				{
+					"name": "Delete Job",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/admin/jobs/{{job_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["api", "admin", "jobs", "{{job_id}}"]
+						},
+						"description": "Delete a job posting"
+					}
+				}
+			]
+		},
+		{
+			"name": "Test Scenarios",
+			"item": [
+				{
+					"name": "Create Multiple Jobs",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Frontend Developer\",\n  \"description\": \"Looking for React.js developer with 3+ years experience\",\n  \"minSalary\": \"10 LPA\",\n  \"maxSalary\": \"18 LPA\",\n  \"location\": \"Mumbai\",\n  \"experience\": 3,\n  \"workMode\": \"ONSITE\",\n  \"jobType\": \"FULL_TIME\",\n  \"status\": \"ACTIVE\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/admin/jobs?companyId={{company_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["api", "admin", "jobs"],
+							"query": [
+								{
+									"key": "companyId",
+									"value": "{{company_id}}"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Create Internship",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Software Development Intern\",\n  \"description\": \"6-month internship program for final year students\",\n  \"minSalary\": \"20000 per month\",\n  \"maxSalary\": \"30000 per month\",\n  \"location\": \"Pune\",\n  \"experience\": 0,\n  \"workMode\": \"HYBRID\",\n  \"jobType\": \"INTERNSHIP\",\n  \"status\": \"ACTIVE\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/admin/jobs?companyId={{company_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["api", "admin", "jobs"],
+							"query": [
+								{
+									"key": "companyId",
+									"value": "{{company_id}}"
+								}
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}
